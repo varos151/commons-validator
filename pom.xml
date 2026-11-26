@@ -93,6 +93,9 @@
             <inputExcludes combine.children="append">
               <inputExclude>src/test/resources/org/apache/commons/validator/routines/iban_registry_v*.txt</inputExclude>
               <inputExclude>site-content/**</inputExclude>
+              <!-- Software Dependability course project files -->
+              <inputExclude>docs/**</inputExclude>
+              <inputExclude>.github/workflows/ci.yml</inputExclude>
             </inputExcludes>
           </configuration>
         </plugin>

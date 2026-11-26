@@ -52,6 +52,15 @@ Apache Commons Validator
 Apache Commons Validator provides the building blocks for both client-side and server-side data validation.
     It may be used standalone or with a framework like Struts.
 
+Software Dependability Project
+------------------------------
+
+[![CI/CD Pipeline](https://github.com/varos151/commons-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/varos151/commons-validator/actions/workflows/ci.yml)
+
+This fork is used for the Software Dependability course (University of Salerno). Reports:
+
+- [CI/CD pipeline (Lab 1)](docs/CICD.md)
+
 Documentation
 -------------
 

@@ -1,0 +1,116 @@
+# Software Dependability project - CI/CD pipeline (Lab 1)
+#
+# Stages:
+#   1. build-and-test   -> compiles the library and runs the full JUnit suite on JDK 21
+#   2. static-analysis  -> license audit (RAT), API compatibility (japicmp),
+#                          Checkstyle, SpotBugs, PMD and Javadoc checks
+#   3. package          -> builds the JAR once both previous stages pass and
+#                          publishes it as a build artifact
+#
+# The workflow name "CI/CD Pipeline" is referenced by the Docker workflow (Lab 2a)
+# through `workflow_run`, so do not rename it.
+
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+# Least privilege: the pipeline only needs to read the repository.
+permissions:
+  contents: read
+
+# Cancel superseded runs of the same branch / PR to keep feedback fast.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: '21'
+  MAVEN_ARGS: --batch-mode --no-transfer-progress --errors --show-version
+
+jobs:
+  build-and-test:
+    name: Build and test (JDK 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Compile and run unit tests
+        run: mvn $MAVEN_ARGS clean verify
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          retention-days: 14
+
+  static-analysis:
+    name: Static analysis and quality gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Run RAT, japicmp, Checkstyle, SpotBugs, PMD and Javadoc
+        run: >
+          mvn $MAVEN_ARGS -DskipTests -Ddoclint=all
+          clean verify apache-rat:check japicmp:cmp checkstyle:check
+          spotbugs:check pmd:check javadoc:javadoc
+
+  package:
+    name: Package JAR
+    runs-on: ubuntu-latest
+    needs: [ build-and-test, static-analysis ]
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Build JAR
+        run: mvn $MAVEN_ARGS -DskipTests clean package
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: commons-validator-${{ github.sha }}
+          path: target/commons-validator-*.jar
+          retention-days: 30

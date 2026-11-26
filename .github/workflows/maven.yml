@@ -15,11 +15,10 @@
 
 name: Java CI
 
+# Course project: the main pipeline is ci.yml. This upstream multi-JDK matrix
+# is kept as an on-demand compatibility check (Actions tab -> Run workflow).
 on:
-  push:
-    branches:
-      - 'master'
-  pull_request: {}
+  workflow_dispatch:
 
 permissions:
   contents: read
